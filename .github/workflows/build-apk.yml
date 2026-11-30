@@ -94,8 +94,8 @@ jobs:
                   applicationId "com.bpm.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 2
-                  versionName "1.1"
+                  versionCode 3
+                  versionName "1.2"
               }
               buildTypes {
                   release {
@@ -263,30 +263,39 @@ jobs:
               public class BPMNativeBridge {
                   @JavascriptInterface
                   public void sendPdfToWhatsApp(String base64Pdf, String fileName, String waDigits, String waText) {
+                      shareFileToWhatsApp(base64Pdf, fileName, waDigits, waText, "application/pdf", "BPM_Receipt.pdf");
+                  }
+
+                  @JavascriptInterface
+                  public void sendImageToWhatsApp(String base64Img, String fileName, String waDigits, String waText) {
+                      shareFileToWhatsApp(base64Img, fileName, waDigits, waText, "image/png", "BPM_Offer.png");
+                  }
+
+                  private void shareFileToWhatsApp(String base64Data, String fileName, String waDigits, String waText, String mimeType, String fallbackName) {
                       runOnUiThread(() -> {
                           try {
-                              byte[] pdfBytes = Base64.decode(base64Pdf, Base64.DEFAULT);
-                              File pdfDir = new File(getCacheDir(), "pdfs");
-                              if (!pdfDir.exists()) pdfDir.mkdirs();
+                              byte[] fileBytes = Base64.decode(base64Data, Base64.DEFAULT);
+                              File outDir = new File(getCacheDir(), "pdfs");
+                              if (!outDir.exists()) outDir.mkdirs();
 
-                              String safeName = (fileName != null && !fileName.isEmpty()) ? fileName : "BPM_Receipt.pdf";
-                              File pdfFile = new File(pdfDir, safeName);
-                              try (FileOutputStream fos = new FileOutputStream(pdfFile)) {
-                                  fos.write(pdfBytes);
+                              String safeName = (fileName != null && !fileName.isEmpty()) ? fileName : fallbackName;
+                              File outFile = new File(outDir, safeName);
+                              try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                  fos.write(fileBytes);
                               }
 
-                              Uri pdfUri = FileProvider.getUriForFile(
+                              Uri fileUri = FileProvider.getUriForFile(
                                   MainActivity.this,
                                   getPackageName() + ".fileprovider",
-                                  pdfFile
+                                  outFile
                               );
 
                               String pkg = isInstalled("com.whatsapp") ? "com.whatsapp"
                                          : isInstalled("com.whatsapp.w4b") ? "com.whatsapp.w4b" : null;
 
                               Intent intent = new Intent(Intent.ACTION_SEND);
-                              intent.setType("application/pdf");
-                              intent.putExtra(Intent.EXTRA_STREAM, pdfUri);
+                              intent.setType(mimeType);
+                              intent.putExtra(Intent.EXTRA_STREAM, fileUri);
                               if (waText != null && !waText.isEmpty()) {
                                   intent.putExtra(Intent.EXTRA_TEXT, waText);
                               }
@@ -299,7 +308,7 @@ jobs:
                               intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                               startActivity(intent);
                           } catch (Exception e) {
-                              Toast.makeText(MainActivity.this, "WhatsApp PDF Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                              Toast.makeText(MainActivity.this, "WhatsApp Share Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
                           }
                       });
                   }
