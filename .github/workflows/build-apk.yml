@@ -8,9 +8,49 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Create Android Project
+      - uses: actions/checkout@v4
+
+      - name: Create Android Project & Icon
         run: |
-          mkdir -p app/src/main/java/com/bpm/app app/src/main/res/xml
+          mkdir -p app/src/main/java/com/bpm/app app/src/main/res/xml app/src/main/res/mipmap-xxxhdpi
+
+          if [ -f "icon.png" ]; then
+            cp icon.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          else
+            cat << 'EOF' > bpm_icon.svg
+          <svg viewBox="0 0 240 240" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bpmTileGrad" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+                <stop offset="0%" stop-color="#df4388"/>
+                <stop offset="52%" stop-color="#b92167"/>
+                <stop offset="100%" stop-color="#871349"/>
+              </linearGradient>
+              <linearGradient id="bpmGlossGrad" x1="0" y1="0" x2="0.7" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="240" height="240" fill="url(#bpmTileGrad)"/>
+            <path d="M 0 0 H 240 V 108 C 185 88, 115 95, 0 145 Z" fill="url(#bpmGlossGrad)"/>
+            <g transform="translate(133, 62)" stroke="#4a0624" stroke-width="2" stroke-linejoin="round">
+              <path d="M -3 16 C -16 15, -24 7, -23 -2 C -14 -2, -7 4, -3 16 Z" fill="#f7a8cb"/>
+              <path d="M 3 16 C 16 15, 24 7, 23 -2 C 14 -2, 7 4, 3 16 Z" fill="#f7a8cb"/>
+              <path d="M -2 16 C -11 10, -14 -1, -10 -10 C -3 -5, -1 3, -2 16 Z" fill="#fbcfe8"/>
+              <path d="M 2 16 C 11 10, 14 -1, 10 -10 C 3 -5, 1 3, 2 16 Z" fill="#fbcfe8"/>
+              <path d="M 0 16 C -6 6, -6 -5, 0 -14 C 6 -5, 6 6, 0 16 Z" fill="#ffffff"/>
+            </g>
+            <path d="M 34 90 H 63 C 76 90, 84 96, 84 106 C 84 113, 79 118, 73 120 C 81 122, 86 128, 86 136 C 86 148, 77 155, 62 155 H 34 C 30 155, 28 153, 28 149 V 96 C 28 92, 30 90, 34 90 Z M 46 104 V 115 H 60 C 65 115, 68 113, 68 109.5 C 68 106, 65 104, 60 104 Z M 46 127 V 141 H 61 C 67 141, 70 138.5, 70 134 C 70 129.5, 67 127, 61 127 Z" fill="#ffffff" stroke="#4a0624" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M 103 90 H 127 C 142 90, 151 98, 151 112 C 151 126, 142 134, 127 134 H 115 V 149 C 115 153, 113 155, 109 155 H 103 C 99 155, 97 153, 97 149 V 96 C 97 92, 99 90, 103 90 Z M 115 105 V 120 H 125 C 131 120, 134 117, 134 112.5 C 134 108, 131 105, 125 105 Z" fill="#ffffff" stroke="#4a0624" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M 162 90 H 171 C 175 90, 177 92, 179 95 L 190 116 L 201 95 C 203 92, 205 90, 209 90 H 216 C 220 90, 222 92, 222 96 V 149 C 222 153, 220 155, 216 155 H 210 C 206 155, 204 153, 204 149 V 121 L 195 137 C 193 140, 187 140, 185 137 L 176 121 V 149 C 176 153, 174 155, 170 155 H 162 C 158 155, 156 153, 156 149 V 96 C 156 92, 158 90, 162 90 Z" fill="#ffffff" stroke="#4a0624" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M 112 52 C 103 60, 99 70, 99 81 L 93 84 L 99 88 L 93 97 L 99 101 C 98 104, 96 106, 99 109 C 97 112, 98 115, 101 117 C 100 123, 102 128, 109 129 C 117 130, 123 125, 127 118 C 132 108, 134 95, 127 83 C 122 75, 114 67, 112 52 Z" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 129 86 C 139 99, 138 122, 127 140 C 119 153, 120 174, 129 179 C 138 184, 144 172, 138 159 C 133 149, 124 146, 112 150 C 98 155, 86 164, 84 180" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          EOF
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq librsvg2-bin
+            rsvg-convert -w 512 -h 512 bpm_icon.svg -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
           cat << 'EOF' > gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
@@ -54,8 +94,8 @@ jobs:
                   applicationId "com.bpm.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "1.1"
               }
               buildTypes {
                   release {
@@ -89,6 +129,8 @@ jobs:
               </queries>
               <application
                   android:label="BPM"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:usesCleartextTraffic="true"
                   android:theme="@style/Theme.AppCompat.Light.NoActionBar">
                   <activity
